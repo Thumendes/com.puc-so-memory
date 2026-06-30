@@ -41,12 +41,35 @@ public class ReferenceFileParser {
         int clockIntervalMs = 0;
         List<MemoryAccess> accesses = new ArrayList<>();
 
-        // TODO (Henrique): fazer o parsing linha a linha aqui.
-        // Dica: as 2 primeiras linhas são configuração, o restante são acessos.
-        // Use String.split(";") para separar os campos.
-        // Para cada acesso, instancie MemoryAccess com o ID e o tipo (R ou W).
-        // Trate erros de formato lançando IllegalArgumentException com mensagem descritiva.
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).trim();
+            if (line.isBlank()) continue;
 
-        throw new UnsupportedOperationException("ReferenceFileParser.parse() não implementado ainda.");
+            String[] parts = line.split(";");
+            if (parts.length != 2) {
+                throw new IllegalArgumentException("Linha " + (i + 1) + " com formato inválido: " + line);
+            }
+
+            if (i == 0) {
+                availableFrames = Integer.parseInt(parts[1].trim());
+            } else if (i == 1) {
+                clockIntervalMs = Integer.parseInt(parts[1].trim());
+            } else {
+                int pageId = Integer.parseInt(parts[0].trim());
+                String typeStr = parts[1].trim().toUpperCase();
+
+                if (!typeStr.equals("R") && !typeStr.equals("W")) {
+                    throw new IllegalArgumentException("Tipo de acesso inválido na linha " + (i + 1) + ": " + typeStr);
+                }
+
+                MemoryAccess.AccessType type = typeStr.equals("R")
+                    ? MemoryAccess.AccessType.R
+                    : MemoryAccess.AccessType.W;
+
+                accesses.add(new MemoryAccess(pageId, type));
+            }
+        }
+
+        return new SimulationConfig(availableFrames, clockIntervalMs, accesses);
     }
 }
