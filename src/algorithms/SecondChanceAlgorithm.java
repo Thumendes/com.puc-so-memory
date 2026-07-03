@@ -56,8 +56,51 @@ public class SecondChanceAlgorithm implements PageReplacementAlgorithm {
      */
     @Override
     public boolean access(MemoryAccess access, long clock) {
-        // TODO (Lucas): implementar
-        throw new UnsupportedOperationException("SecondChanceAlgorithm.access() não implementado ainda.");
+        int pageId = access.getPageId();
+        Page existing = frames.get(pageId);
+
+        if (existing != null) {
+            existing.setReferenceBit(true);
+            if (access.isWrite()) {
+                existing.setModifiedBit(true);
+            }
+            return false;
+        }
+
+        pageFaultCount++;
+
+        if (frames.size() < capacity) {
+            Page newPage = new Page(pageId, clock);
+            frames.put(pageId, newPage);
+            newPage.setReferenceBit(true);
+            if (access.isWrite()) {
+                newPage.setModifiedBit(true);
+            }
+            return true;
+        }
+
+        while (true) {
+            Map.Entry<Integer, Page> oldest = frames.entrySet().iterator().next();
+            int victimId = oldest.getKey();
+            Page victim = oldest.getValue();
+
+            if (victim.isReferenced()) {
+                victim.setReferenceBit(false);
+                frames.remove(victimId);
+                frames.put(victimId, victim);
+            } else {
+                frames.remove(victimId);
+                break;
+            }
+        }
+
+        Page newPage = new Page(pageId, clock);
+        frames.put(pageId, newPage);
+        newPage.setReferenceBit(true);
+        if (access.isWrite()) {
+            newPage.setModifiedBit(true);
+        }
+        return true;
     }
 
     @Override
