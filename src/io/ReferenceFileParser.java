@@ -31,8 +31,6 @@ public class ReferenceFileParser {
      * @param filePath Caminho para o arquivo referencias.txt
      * @return SimulationConfig com frames, clock e cadeia de acessos
      * @throws IOException se o arquivo não for encontrado ou mal formatado
-     *
-     * TODO (Henrique): Implementar este método.
      */
     public static SimulationConfig parse(String filePath) throws IOException {
         List<String> lines = Files.readAllLines(Path.of(filePath));

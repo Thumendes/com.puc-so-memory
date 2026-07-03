@@ -40,8 +40,6 @@ public class SecondChanceAlgorithm implements PageReplacementAlgorithm {
     /**
      * Processa um acesso à memória.
      *
-     * TODO (Lucas): Implementar a lógica completa aqui.
-     *
      * Passos:
      * 1. Verificar se a página já está nos frames → se sim, atualizar bits R/M, retornar false.
      * 2. Se não está (Page Fault):
