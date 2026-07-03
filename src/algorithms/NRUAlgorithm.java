@@ -36,18 +36,19 @@ public class NRUAlgorithm implements PageReplacementAlgorithm {
     private final Random random;
     private int pageFaultCount;
 
+    /** Semente fixa: torna a escolha "aleatória" da vítima reprodutível entre execuções. */
+    private static final long RANDOM_SEED = 42L;
+
     public NRUAlgorithm(int capacity, int clockInterval) {
         this.capacity = capacity;
         this.clockInterval = clockInterval;
         this.frames = new HashMap<>();
-        this.random = new Random();
+        this.random = new Random(RANDOM_SEED);
         this.pageFaultCount = 0;
     }
 
     /**
      * Processa um acesso à memória.
-     *
-     * TODO (Vinicius): Implementar a lógica completa aqui.
      *
      * Passos:
      * 1. Verificar se é momento de resetar os bits R (clock % clockInterval == 0).
@@ -63,14 +64,47 @@ public class NRUAlgorithm implements PageReplacementAlgorithm {
      */
     @Override
     public boolean access(MemoryAccess access, long clock) {
-        // TODO (Vinicius): implementar
-        throw new UnsupportedOperationException("NRUAlgorithm.access() não implementado ainda.");
+        // 1. Reset periódico do bit de referência a cada intervalo de clock.
+        //    (clock == 0 é ignorado: a memória ainda está vazia)
+        if (clockInterval > 0 && clock > 0 && clock % clockInterval == 0) {
+            for (Page page : frames.values()) {
+                page.setReferenceBit(false);
+            }
+        }
+
+        int pageId = access.getPageId();
+        Page page = frames.get(pageId);
+
+        // 2. HIT: página já está na memória.
+        if (page != null) {
+            page.setReferenceBit(true);
+            if (access.isWrite()) {
+                page.setModifiedBit(true);
+            }
+            return false;
+        }
+
+        // 3. MISS (Page Fault).
+        pageFaultCount++;
+
+        // Se a memória está cheia, escolhe uma vítima pelo critério NRU e a remove.
+        if (frames.size() >= capacity) {
+            int victimId = selectVictim();
+            frames.remove(victimId);
+        }
+
+        Page newPage = new Page(pageId, clock);
+        newPage.setReferenceBit(true);
+        if (access.isWrite()) {
+            newPage.setModifiedBit(true);
+        }
+        frames.put(pageId, newPage);
+
+        return true;
     }
 
     /**
      * Seleciona a página vítima pelo critério NRU.
-     *
-     * TODO (Vinicius): Implementar este método.
      *
      * Passos:
      * 1. Criar 4 listas, uma por classe (use page.getNRUClass() para classificar).
@@ -79,8 +113,27 @@ public class NRUAlgorithm implements PageReplacementAlgorithm {
      * @return ID da página vítima a ser removida
      */
     private int selectVictim() {
-        // TODO (Vinicius): implementar
-        throw new UnsupportedOperationException("NRUAlgorithm.selectVictim() não implementado ainda.");
+        // Uma lista de IDs por classe NRU (0 a 3).
+        List<List<Integer>> classes = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            classes.add(new ArrayList<>());
+        }
+
+        for (Page page : frames.values()) {
+            classes.get(page.getNRUClass()).add(page.getId());
+        }
+
+        // Da classe mais baixa para a mais alta, retorna uma página aleatória da
+        // primeira classe não vazia.
+        for (int i = 0; i < 4; i++) {
+            List<Integer> bucket = classes.get(i);
+            if (!bucket.isEmpty()) {
+                return bucket.get(random.nextInt(bucket.size()));
+            }
+        }
+
+        // Inalcançável quando há frames ocupados (selectVictim só é chamado com memória cheia).
+        throw new IllegalStateException("Nenhuma vítima encontrada: memória vazia.");
     }
 
     @Override
@@ -97,5 +150,6 @@ public class NRUAlgorithm implements PageReplacementAlgorithm {
     public void reset() {
         frames.clear();
         pageFaultCount = 0;
+        random.setSeed(RANDOM_SEED);
     }
 }

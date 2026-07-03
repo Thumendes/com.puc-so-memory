@@ -1,0 +1,24 @@
+Quadros Disponiveis;4
+Tempo Clock;100
+0;R
+0;R
+0;R
+0;R
+0;R
+0;R
+1;R
+2;R
+3;W
+4;R
+5;R
+0;R
+1;R
+2;R
+6;R
+0;R
+7;W
+3;R
+0;R
+8;R
+1;R
+0;R

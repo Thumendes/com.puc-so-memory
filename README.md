@@ -85,20 +85,77 @@ Classifica as páginas em 4 classes baseadas nos bits R e M:
 
 Substitui uma página aleatória da classe mais baixa não vazia. O bit R é zerado periodicamente a cada intervalo de clock.
 
-### 3. Algoritmo MY
-> TODO (Pedro): preencher esta seção com a intuição, mecânica de funcionamento e complexidade arquitetural do algoritmo proposto.
+### 3. Algoritmo MY — "LFU-Clean"
+
+Algoritmo próprio do grupo. Combina a **frequência de acesso** de cada página
+com o **custo de descartá-la** (páginas sujas custam uma escrita em disco).
+
+**Intuição:** uma página muito acessada tende a ser acessada de novo
+(localidade de frequência), então mantê-la evita faltas futuras. Entre páginas
+igualmente pouco usadas, descartar a que está *limpa* evita o custo de I/O de
+escrever a página modificada de volta no disco.
+
+**Critério de escolha da vítima** (em ordem de prioridade, do mais ao menos importante):
+
+1. **Menor contagem de acessos** — a página menos usada é a melhor candidata.
+2. **Empate → página limpa (M=0)** tem prioridade sobre a suja (M=1): evita I/O.
+3. **Empate → página não referenciada (R=0)** tem prioridade sobre a referenciada.
+4. **Empate → página mais antiga** (menor `loadTime`), como o FIFO.
+
+**Estruturas de dados:** um `HashMap<Integer, Page>` para os frames e um
+`HashMap<Integer, Integer>` que mantém a contagem de acessos por página.
+A seleção da vítima é uma varredura linear O(n) sobre os frames (n = nº de
+quadros, tipicamente pequeno).
+
+**Quando tem melhor desempenho:** workloads com **frequência desbalanceada** —
+um núcleo pequeno de páginas "quentes" muito acessadas e uma cauda de páginas
+"frias" acessadas poucas vezes. O LFU-Clean protege as quentes e descarta as
+frias, superando algoritmos baseados apenas em recência (FIFO/Segunda Chance),
+que acabam expulsando páginas quentes durante varreduras longas.
 
 ---
 
 ## Relatório Comparativo
 
-> TODO (Pedro): após rodar a simulação com o arquivo de entrada, preencher esta seção com os resultados obtidos (total de Page Faults de cada algoritmo e análise comparativa).
+Resultados obtidos executando os três algoritmos sobre a mesma cadeia de acessos.
+
+### Cenário 1 — Arquivo oficial (`input/referencias.txt`)
+
+4 quadros, 15 acessos, 6 páginas distintas (0–5).
 
 | Algoritmo      | Page Faults | Total de Acessos | Taxa (%) |
 |----------------|-------------|------------------|----------|
-| Segunda Chance | -           | -                | -        |
-| NRU            | -           | -                | -        |
-| MY             | -           | -                | -        |
+| Segunda Chance | 9           | 15               | 60,00    |
+| NRU            | 9           | 15               | 60,00    |
+| MY (LFU-Clean) | 9           | 15               | 60,00    |
+
+Neste cenário curto os três algoritmos **empatam**. A cadeia é pequena e as
+páginas são acessadas de forma relativamente uniforme, então as diferentes
+políticas de substituição escolhem vítimas equivalentes em termos de resultado.
+
+### Cenário 2 — Frequência desbalanceada (`input/demo.txt`)
+
+4 quadros, 22 acessos, 9 páginas distintas (0–8), com a página 0 "quente"
+(acessada repetidamente) e várias páginas "frias" em varredura.
+
+| Algoritmo      | Page Faults | Total de Acessos | Taxa (%) |
+|----------------|-------------|------------------|----------|
+| Segunda Chance | 15          | 22               | 68,18    |
+| NRU            | 15          | 22               | 68,18    |
+| **MY (LFU-Clean)** | **12**  | 22               | **54,55** |
+
+Aqui o **MY vence**: por rastrear a frequência de acesso, ele mantém a página
+quente (0) na memória durante as varreduras de páginas frias, enquanto Segunda
+Chance e NRU — baseados apenas em recência/bit R — acabam expulsando a página
+quente e pagam faltas extras quando ela é acessada novamente.
+
+**Conclusão:** não existe um algoritmo universalmente melhor — o desempenho
+depende do padrão de acessos. Em cargas uniformes os três se equivalem; em
+cargas com localidade de *frequência* (poucas páginas muito usadas), o LFU-Clean
+leva vantagem sobre as políticas puramente baseadas em recência.
+
+> Observação: o NRU usa uma escolha aleatória dentro da classe mais baixa. Para
+> tornar o relatório reprodutível, o gerador aleatório usa uma semente fixa.
 
 ---
 
@@ -107,7 +164,8 @@ Substitui uma página aleatória da classe mais baixa não vazia. O bit R é zer
 ```
 com.puc-so-memory/
 ├── input/
-│   └── referencias.txt              # Arquivo de entrada de exemplo
+│   ├── referencias.txt              # Cenário oficial (enunciado)
+│   └── demo.txt                     # Cenário de frequência desbalanceada (comparativo)
 ├── src/
 │   ├── App.java                     # Ponto de entrada (pacote default)
 │   ├── core/

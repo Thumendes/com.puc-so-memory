@@ -13,7 +13,7 @@ public class ReportPrinter {
         IO.println("\n" + "=".repeat(65));
         IO.println("       RELATÓRIO COMPARATIVO — SIMULADOR DE MEMÓRIA VIRTUAL");
         IO.println("=".repeat(65));
-        IO.println(String.format("%-30s | %-20s | %s%n", "Algoritmo", "Page Faults / Total", "Taxa"));
+        IO.println(String.format("%-30s | %-20s | %s", "Algoritmo", "Page Faults / Total", "Taxa"));
         IO.println("-".repeat(65));
 
         SimulationResult best = null;
@@ -26,7 +26,7 @@ public class ReportPrinter {
 
         IO.println("=".repeat(65));
         if (best != null) {
-            IO.println(String.format("Melhor desempenho: %s (menor número de Page Faults)%n", best.getAlgorithmName()));
+            IO.println(String.format("Melhor desempenho: %s (menor número de Page Faults)", best.getAlgorithmName()));
         }
         IO.println("=".repeat(65) + "\n");
     }
